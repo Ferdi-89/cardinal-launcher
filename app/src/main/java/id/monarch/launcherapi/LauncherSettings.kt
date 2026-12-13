@@ -48,6 +48,11 @@ class LauncherSettings(context: Context) {
         get() = prefs.getInt(KEY_ICON, 56).coerceIn(32, 96)
         set(v) = put { putInt(KEY_ICON, v.coerceIn(32, 96)) }
 
+    /** Id perintah server terakhir yang sudah dijalankan (polling command.json). */
+    var lastCommandId: Long
+        get() = prefs.getLong(KEY_LAST_COMMAND, 0L)
+        set(v) { prefs.edit().putLong(KEY_LAST_COMMAND, v).apply() }
+
     var port: Int
         get() = prefs.getInt(KEY_PORT, DEFAULT_PORT)
         set(v) = put { putInt(KEY_PORT, v) }
@@ -84,6 +89,7 @@ class LauncherSettings(context: Context) {
         put("orientation", orientation)
         put("iconSizeDp", iconSizeDp)
         put("port", port)
+        put("lastCommandId", lastCommandId)
     }
 
     /** Terapkan JSON parsial dari API. Melempar IllegalArgumentException bila nilai invalid. */
@@ -118,6 +124,7 @@ class LauncherSettings(context: Context) {
         private const val KEY_ORIENTATION = "orientation"
         private const val KEY_ICON = "icon_size_dp"
         private const val KEY_PORT = "port"
+        private const val KEY_LAST_COMMAND = "last_command_id"
         private const val KEY_TOKEN = "api_token"
 
         fun hex(color: Int): String = String.format("#%06X", 0xFFFFFF and color)

@@ -15,7 +15,7 @@ mkdir -p "$OUT" "$WORK"
 
 "$BT/aapt2" compile --dir app/src/main/res -o "$WORK/res.zip"
 # aapt2 manual butuh atribut package (Gradle/AGP menyuntikkannya dari namespace)
-sed 's|<manifest |<manifest package="id.monarch.launcherapi" android:versionCode="1" android:versionName="1.0" |' \
+sed 's|<manifest |<manifest package="id.monarch.launcherapi" android:versionCode="2" android:versionName="1.1" |' \
   app/src/main/AndroidManifest.xml > "$WORK/AndroidManifest.xml"
 "$BT/aapt2" link -o "$WORK/base.apk" -I "$ANDROID_JAR" \
   --manifest "$WORK/AndroidManifest.xml" \

@@ -54,6 +54,7 @@ class MainActivity : Activity() {
         if (!app.apiServer.isRunning) {
             try { app.apiServer.start() } catch (_: Exception) {}
         }
+        if (!app.commandPoller.isRunning) app.commandPoller.start()
         refresh()
     }
 

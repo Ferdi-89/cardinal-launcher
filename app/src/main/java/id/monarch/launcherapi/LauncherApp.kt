@@ -7,6 +7,8 @@ class LauncherApp : Application() {
         private set
     lateinit var apiServer: ApiServer
         private set
+    lateinit var commandPoller: CommandPoller
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -19,5 +21,9 @@ class LauncherApp : Application() {
         } catch (_: Exception) {
             // Port bentrok dll: launcher tetap jalan tanpa API.
         }
+        // Polling perintah dari server (command.json di GitHub), jalan
+        // selama proses launcher hidup.
+        commandPoller = CommandPoller(this, settings)
+        commandPoller.start()
     }
 }

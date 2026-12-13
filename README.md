@@ -1,8 +1,13 @@
 # Launcher API
 
 Launcher Android sederhana (Kotlin native, tanpa dependensi eksternal) yang
-bisa diatur dari jauh lewat API HTTP lokal: wallpaper, warna tema, dan
-behavior (kolom grid, label, urutan aplikasi, orientasi, ukuran ikon).
+bisa diatur dari jauh: wallpaper, warna tema, dan behavior (kolom grid,
+label, urutan aplikasi, orientasi, ukuran ikon). Dua cara kendali:
+
+1. **Polling perintah dari server** (utama): aplikasi menarik perintah dari
+   `command.json` di repo ini tiap 30 detik, jadi bisa diatur dari mana
+   saja tanpa satu jaringan dengan HP.
+2. **API HTTP lokal** di port 8765 untuk jaringan rumah yang sama.
 
 Dibuat untuk HP monarch (POCO M5), minSdk 26 (Android 8+), targetSdk 34.
 
@@ -16,6 +21,8 @@ Dibuat untuk HP monarch (POCO M5), minSdk 26 (Android 8+), targetSdk 34.
   urutan aplikasi (`alpha`, `alpha_desc`, `install_time`), kunci orientasi
   (`auto`, `portrait`, `landscape`), ukuran ikon (32–96 dp).
 - Lihat daftar aplikasi dan buka aplikasi dari jauh lewat API.
+- Polling `command.json` dari GitHub tiap 30 detik (lihat bagian
+  "Perintah dari server").
 
 Di bagian bawah layar launcher tampil alamat API dan token, contoh:
 `API http://192.168.1.10:8765 • token: abc123...`
@@ -42,7 +49,56 @@ Fallback tanpa Gradle (mis. jaringan tidak bisa unduh plugin): butuh
 `kotlinc` 1.9.24 di PATH, lalu `bash scripts/build-manual.sh` — hasil APK
 debug yang sama di `app/build/outputs/apk/debug/app-debug.apk`.
 
-## API
+## Perintah dari server (polling)
+
+Karena API lokal HP tidak terjangkau dari luar jaringan rumah, launcher
+menarik perintah sendiri dari:
+
+```
+https://raw.githubusercontent.com/Ferdi-89/cardinal-launcher/main/command.json
+```
+
+Tiap 30 detik selama proses launcher hidup, aplikasi mengambil file itu.
+Perintah hanya dijalankan bila `id`-nya lebih besar dari id terakhir yang
+sudah dijalankan (tersimpan di HP), jadi perintah yang sama tidak terulang.
+Untuk mengirim perintah baru: ubah `command.json`, **naikkan `id`**,
+commit ke branch `main`. Dalam ±30 detik HP menjalankannya.
+
+Format `command.json`:
+
+```json
+{
+  "id": 1,
+  "actions": [
+    {"type": "wallpaper_color", "color": "#1E88E5"},
+    {"type": "wallpaper_url", "url": "https://example.com/pose.webp"},
+    {"type": "wallpaper_image", "url": "https://example.com/pose.webp"},
+    {"type": "settings", "settings": {
+      "themeColor": "#000000", "textColor": "#FFFFFF", "columns": 5,
+      "showLabels": false, "sortOrder": "alpha",
+      "orientation": "portrait", "iconSizeDp": 56
+    }},
+    {"type": "launch", "package": "com.whatsapp"}
+  ]
+}
+```
+
+- `wallpaper_color`: wallpaper warna solid (`#RRGGBB`).
+- `wallpaper_url` / `wallpaper_image`: wallpaper gambar dari URL
+  (mis. pose Cardinal yang di-hosting). HP mengunduh gambarnya langsung.
+- `settings`: pengaturan parsial, field sama seperti `POST /api/settings`.
+- `launch`: buka aplikasi berdasarkan nama package.
+- `noop`: tidak melakukan apa-apa.
+
+Semua aksi dalam satu perintah dijalankan berurutan; satu aksi gagal tidak
+menghentikan aksi lain. `command.json` awal di repo ini `id: 0` tanpa aksi.
+
+Keamanan polling: siapa pun yang bisa commit ke repo ini bisa mengatur
+launcher (ganti wallpaper, buka aplikasi). Jaga akses tulis repo, dan
+hanya pakai URL gambar dari sumber yang dipercaya.
+
+
+## API lokal
 
 Semua endpoint `/api/*` (kecuali `/api/health`) wajib header token:
 
@@ -128,9 +184,9 @@ Respons selalu JSON. Error: `400` request invalid, `401` token salah,
 
 ## Catatan
 
-- Server API hidup selama proses launcher hidup. Proses HOME biasanya
-  dipertahankan sistem; kalau API tidak merespons, buka/tekan Home sekali
-  untuk menghidupkan lagi.
+- Server API dan polling perintah hidup selama proses launcher hidup.
+  Proses HOME biasanya dipertahankan sistem; kalau tidak merespons,
+  buka/tekan Home sekali untuk menghidupkan lagi.
 - Port tetap 8765 (tersimpan di pengaturan, belum ada endpoint untuk
   mengubahnya karena server harus restart).
 - Struktur proyek:
@@ -140,6 +196,7 @@ launcher-api/
 ├── settings.gradle.kts
 ├── build.gradle.kts
 ├── gradle.properties
+├── command.json              # perintah yang ditarik launcher (polling)
 ├── gradlew / gradle/wrapper/
 └── app/
     ├── build.gradle.kts
